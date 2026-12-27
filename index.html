@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152b45">
-<title>AuMa² Meu Carro — R6.2 RevE Laboratório OCR</title>
+<title>AuMa² Meu Carro — R6.2 RevF Laboratório OCR</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.5 system-ui,Arial,sans-serif;margin:0;background:#f4f6f8;color:#152b45}main{max-width:680px;margin:auto;padding:20px 16px 42px}h1{font-size:26px;line-height:1.2;margin:7px 0}h2{font-size:19px;margin:0 0 10px}p{margin:10px 0}section{background:#fff;padding:18px;border:1px solid #c3ccd6;border-radius:14px;margin:14px 0}button,input,textarea{font:inherit}button{background:#152b45;color:#fff;min-height:48px;padding:12px 14px;border:1px solid #152b45;border-radius:9px;cursor:pointer;font-weight:650}button:disabled{opacity:.48;cursor:default}.secondary{background:#fff;color:#152b45;border:1px solid #8998a8}.actions{display:flex;flex-direction:column;gap:10px;margin:14px 0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}img{max-width:100%;max-height:340px;display:block;object-fit:contain;margin:14px auto;border-radius:8px}textarea{width:100%;min-height:155px;padding:10px;border:1px solid #8998a8;border-radius:8px;resize:vertical}label{display:block;margin-top:12px;font-weight:650}input[type=text]{width:100%;padding:10px;border:1px solid #8998a8;border-radius:7px;min-height:44px}small,.muted{color:#46576a}#status,#resumo,#math{white-space:pre-wrap;margin-top:12px;padding:12px;background:#eef2f5;border:1px solid #aab7c4;border-radius:9px}#avisos{padding-left:22px}.notice{border-left:4px solid #152b45;padding-left:10px;font-size:14px}.field{border-bottom:1px solid #dce3e9;padding:0 0 10px}.field:last-child{border:0}.field small{display:block;margin-top:4px}.check{border-left:4px solid #152b45}.tag{font-size:13px;font-weight:700}[hidden]{display:none!important}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #152b45;outline-offset:3px}details summary{cursor:pointer;font-weight:650}@media(min-width:560px){#fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{border:0}}
 </style>
 </head>
 <body><main>
-<header><h1>AuMa² Meu Carro</h1><small>R6.2 RevE — Laboratório de leitura fiscal</small></header>
+<header><h1>AuMa² Meu Carro</h1><small>R6.2 RevF — Laboratório de leitura fiscal</small></header>
 <section>
 <h2>1 — Novo abastecimento</h2>
 <p class="notice">Use comprovantes fictícios ou anonimizados. A foto é processada no navegador, sem função de envio ou gravação de abastecimentos. O motor OCR precisa baixar bibliotecas e modelos de idioma da internet.</p>
@@ -69,7 +69,7 @@ function fuelOf(s){
  if(/\bGASOLINA\b/.test(t)){
    if(/\bADITIVAD[AO]\b/.test(t))return 'Gasolina aditivada';
    if(/\bPREMIUM\b/.test(t))return 'Gasolina premium';
-   if(/\bCOMU[MNH]\b/.test(t))return 'Gasolina comum';
+   if(/\bCOMU[MNHI]\b/.test(t))return 'Gasolina comum';
    return 'Gasolina';
  }
  if(/\b(?:ETANOL|ALCOOL)\b/.test(t))return /\bADITIVADO\b/.test(t)?'Etanol aditivado':'Etanol';
@@ -110,9 +110,10 @@ function interpretarFiscal(texto){
      }
      continue;
    }
-   const m=f.match(/\b(?:EMISSAO|DATA(?:\s+DA\s+VENDA)?|DATA\s*\/\s*HORA)\s*[:=-]?\s*(\d{2}[\/.-]\d{2}[\/.-]\d{4})(?:\s+((?:[01]\d|2[0-3])[:-][0-5]\d)(?::[0-5]\d)?(?!\d))?/);
+   const m=f.match(/\b(?:EMISSAO|DATA(?:\s+DA\s+VENDA)?|DATA\s*\/\s*HORA)\s*[:;=-]?\s*(\d{2}[\/.-]\d{2}[\/.-]\d{4})(?:\s+((?:[01]\d|2[0-3])[:-][0-5]\d)(?::[0-5]\d)?(?!\d))?/);
    if(m){
      const d=dataValida(m[1]);if(d)dates.push({v:d,s:'Data de emissão/venda'});
+     if(d&&!m[2]&&/^\s+\d{1,2}::\d{2}/.test(f.slice(m.index+m[0].length)))avisos.push('Hora de emissão parcialmente ilegível; informe o horário apenas se puder conferi-lo no cupom.');
      if(d&&m[2]){
        const repaired=m[2].includes('-');
        times.push({v:m[2].replace('-',':'),s:repaired?'Separador do horário reconhecido como hífen; confira a hora de emissão.':'Horário junto à data de emissão/venda',review:repaired});
@@ -149,7 +150,7 @@ function interpretarFiscal(texto){
    }
  }
  // Limitar busca de estabelecimento e endereço ao cabeçalho.
- let end=fs.findIndex(f=>/DOCUMENTO\s+AUX|\bDANFE\b|CODIGO\s+DESCRI|\bDESCRI(?:CAO|CAO)\s+(?:QTD|QTDE|QUANT)|\b(?:GASOLINA|ETANOL|DIESEL)\b.*\d+[,.]\d/.test(f));
+ let end=fs.findIndex(f=>/DOCU[MN]ENTO\s+AUX|\bD[AI]NFE\b|CODIGO\s+DESCRI|\bDESCRI(?:CAO|CAO)\s+(?:QTD|QTDE|QUANT)|\b(?:GASOLINA|ETANOL|DIESEL)\b.*\d+[,.]\d/.test(f));
  if(end<0)end=Math.min(lines.length,14);
  const header=lines.slice(0,Math.min(end,18));
  const merchants=[], cities=[], ufs=[];
@@ -166,7 +167,7 @@ function interpretarFiscal(texto){
    const options=[...new Map(near.map(t=>[fold(t),t])).values()];
    return options.length===1?options[0]:'';
  }
- for(const l of header){
+ for(let hi=0;hi<header.length;hi++){const l=header[hi];
    const f=fold(l);
    if(/\b(?:CONSUMIDOR|VENDEDOR|PROCON|TRIBUTOS|CONSULTE|PAGAMENTO)\b/.test(f))continue;
    const p=l.match(/\b(?:POSTO|ESTABELECIMENTO|RAZ[AÃ]O SOCIAL|NOME FANTASIA)\s*:\s*(.+)/i);
@@ -187,13 +188,25 @@ function interpretarFiscal(texto){
        combined=tail.match(cityTailRe);name=name.slice(0,stop).trim();
      }
    }
-   if(name&&name.length>=4&&name.length<=110&&!/\b(?:ENDERECO|RODOVIA|RUA|AVENIDA)\b/.test(fold(name)))merchants.push({v:name,s:'Cabeçalho do estabelecimento'});
+   if(name&&name.length>=4&&name.length<=110&&!/\b(?:ENDERECO|RODOVIA|RUA|AVENIDA)\b/.test(fold(name))){
+     // O próximo fragmento pode conter uma parte perdida da razão social.
+     // Não anexar palavras ilegíveis nem presumir o sufixo.
+     const next=fold(header[hi+1]||'');
+     const trailingLegal=!suffix&&next.length<=35&&/\b(?:LTDA|EIRELI|S\.\s*A)\.?\s*$/.test(next);
+     merchants.push({v:name,s:trailingLegal?'Nome reconhecido em linha separada da razão social; confira o nome completo.':'Cabeçalho do estabelecimento',review:trailingLegal});
+   }
    const explicit=l.match(new RegExp('(?:^|\\b)(?:Cidade|Munic[ií]pio)\\s*[:=-]\\s*([\\p{L}][\\p{L} .’\\x27-]{1,60}?)(?:\\s*[,/–-]\\s*(?:UF\\s*[:=-]?\\s*)?('+UF+')\\b|\\s*$)','iu'));
    const address=/\b(?:ROD|RODOVIA|RUA|AV|AVENIDA|ESTRADA|CENTRO|BAIRRO|ENDERECO|S\/N|SN)\b/.test(f);
    const a=address?l.match(new RegExp(',\\s*([\\p{L}][\\p{L} .’\\x27-]{1,60}?)\\s*,\\s*('+UF+')\\b','iu')):null;
-   const c=explicit||a||combined;
+   // Endereço em mais de uma linha, comum em cupons compactos:
+   // bairro - MUNICÍPIO/UF. A barra e a UF devem estar impressas e
+   // deve haver uma linha de endereço próxima, antes do item fiscal.
+   const nearbyAddress=header.slice(Math.max(0,hi-2),hi+1).some(x=>/\b(?:ROD|RODOVIA|RUA|AV|AVENIDA|ESTRADA|CENTRO|BAIRRO|ENDERECO|S\/N|SN)\b/.test(fold(x)));
+   const slashPart=l.split(/,\s*|\s+[-–—]\s+/).at(-1).trim();
+   const slash=nearbyAddress&&!name?slashPart.match(new RegExp('^([\\p{L}][\\p{L} .’\\x27-]{1,60}?)\\s*/\\s*('+UF+')\\b(?:\\s+\\d{1,2}(?:\\s+[A-Z]{1,3})?)?\\s*$','iu')):null;
+   const c=explicit||a||combined||slash;
    if(c){
-     const rawCity=c[1].trim(), uncertain=!explicit&&!a&&!!combined;
+     const rawCity=c[1].trim(), uncertain=!explicit&&!a&&!!combined&&!slash;
      const hint=uncertain?sugestaoCidade(rawCity,name):'';
      cities.push({v:hint||rawCity,s:hint?'Grafia sugerida pelo nome do posto; endereço contém ruído. Confira o município.':uncertain?'Município na linha combinada; confira a grafia no cupom.':'Endereço do estabelecimento',review:uncertain});
      if(c[2])ufs.push({v:c[2].toUpperCase(),s:'UF no endereço'});
@@ -203,9 +216,10 @@ function interpretarFiscal(texto){
  choose('posto',merchants);choose('cidade',cities);choose('uf',ufs);
  if(fields.cidade.estado==='ambiguo')block('uf','Municípios conflitantes; confira a UF.');
  if(fields.cidade.estado==='conferir')avisos.push('Município extraído de cabeçalho com ruído: confirme a grafia com o comprovante.');
+ if(fields.posto.estado==='conferir')avisos.push('O nome do posto aparece em mais de uma linha; confirme a razão social completa.');
  // Linha de item fiscal: descrição ... quantidade L/LT ... preço ... total.
  // Aceita dados quebrados em uma ou duas linhas, somente se o trecho seguinte for numérico.
- const rows=[], fuelMentions=[], itemLines=new Set(), noisyRows=[];
+ const rows=[], fuelMentions=[], itemLines=new Set(), noisyRows=[], xRows=[];
  const rowRe=new RegExp('(?:^|\\s)('+decimal+')\\s*(L|LT|LTS|LITRO[S]?|M3|M³)\\s+(?:R\\$\\s*)?('+decimal+')\\s+(?:R\\$\\s*)?('+decimal+')(?![\\d.,])(?:\\s|$)','i');
  const rowReNoUnit=new RegExp('(?:^|\\s)('+decimal+')\\s+(?:R\\$\\s*)?('+decimal+')\\s+(?:R\\$\\s*)?('+decimal+')(?![\\d.,])(?:\\s|$)','i');
  for(let i=0;i<lines.length;i++){
@@ -214,7 +228,7 @@ function interpretarFiscal(texto){
    const isLabel=/^(?:COMBUSTIVEL|PRODUTO)\s*[:=-]/.test(f);
    const clean=f.replace(/\s+/g,' ');
    if(/^\d{3,14}\s+/.test(clean)&&/\d+[,.]\d+/.test(clean))itemLines.add(i);
-   const descriptionOnly=/^(?:\d{1,12}\s+)?(?:GASOLINA(?:\s+(?:COMU[MNH]|ADITIVADA|PREMIUM))?|ETANOL(?:\s+HIDRATADO)?|DIESEL(?:\s+S\s*10|\s+S\s*500)?|GNV)(?:\s+(?:BICO|BOMBA)(?:\s*\d{1,3})?)?\s*$/.test(clean);
+   const descriptionOnly=/^(?:\d{1,12}\s+)?(?:GASOLINA(?:\s+(?:COMU[MNHI]|ADITIVADA|PREMIUM))?|ETANOL(?:\s+HIDRATADO)?|DIESEL(?:\s+S\s*10|\s+S\s*500)?|GNV)(?:\s+(?:BICO|BOMBA)(?:\s*\d{1,3})?)?\s*$/.test(clean);
    let row=clean.match(rowRe), joined=clean;
    if(!row){
      const suitablyNumeric=s=>/^(?:QTD\s*[:=-]?\s*)?\d[\d.,]*(?:\s+(?:L|LT|LTS|LITROS?|M3|M³))?(?:\s+(?:R\$\s*)?\d[\d.,]*){0,2}\s*$/.test(s);
@@ -227,7 +241,7 @@ function interpretarFiscal(texto){
    if(row&&fuel!=='GNV'&&!/^M/.test(row[2])){
      const q=numero(row[1]),p=numero(row[3]),total=numero(row[4],2);
      if(q&&p&&total&&q<=10000&&(p<=1000||/^\d{2,6}$/.test(row[3]))&&total<=1e7){
-       rows.push({fuel,q,p,total,i,priceRaw:row[3]});itemLines.add(i);fuelMentions.push({v:fuel,s:'Descrição do item fiscal'});continue;
+       rows.push({fuel,q,p,total,i,priceRaw:row[3]});itemLines.add(i);fuelMentions.push({v:fuel,s:/\bCOMUI\b/.test(clean)?'Descrição com possível erro de OCR, confira combustível':'Descrição do item fiscal',review:/\bCOMUI\b/.test(clean)});continue;
      }
    }
    // Em NFC-e, uma linha com código + combustível + quantidade de três casas
@@ -238,11 +252,20 @@ function interpretarFiscal(texto){
      noisyRows.push({fuel,q:numero(noisy[1]),unit:noisy[2],price:noisy[3],itemTotal:numero(noisy[4]+','+noisy[5],2),i});
      itemLines.add(i);
    }
-   if(isLabel||descriptionOnly||row||rowReNoUnit.test(clean)||noisy||itemLines.has(i))fuelMentions.push({v:fuel,s:'Descrição do combustível'});
+   // Unidade X/× NÃO é prova de litros: considerar somente como
+   // hipótese em item de combustível líquido com três casas na quantidade,
+   // preço e total monetários claramente separados.
+   const xRow=clean.match(/(?:^|\s)(\d+[,.]\d{3})\s+[X×]\s+(\d+[,.]\d{2,3})\s+(\d+[,.]\d{2})\s*[EIL+*!|]?\s*$/);
+   if(xRow&&fuel!=='GNV'){
+     const q=numero(xRow[1]),p=numero(xRow[2]),total=numero(xRow[3],2);
+     if(q&&p&&total&&q<=10000&&p<=1000&&total<=1e7)xRows.push({fuel,q,p,total,i});
+     itemLines.add(i);
+   }
+   if(isLabel||descriptionOnly||row||rowReNoUnit.test(clean)||noisy||xRow||itemLines.has(i))fuelMentions.push({v:fuel,s:/\bCOMUI\b/.test(clean)?'Descrição com possível erro de OCR, confira combustível':'Descrição do combustível',review:/\bCOMUI\b/.test(clean)});
  }
  const labeledQ=[],labeledP=[],fiscalTotals=[],odoms=[],payments=[];
  // O valor pago é uma evidência auxiliar, nunca substituto automático do total.
- const partialTotals=[],paymentRows=[];
+ const partialTotals=[],paymentRows=[],noisyFiscalTotals=[];
  let paymentPanel=false,paymentWindow=0,paidRowsSeen=0;
  let itemArea=true,extraItem=false,printedItemCounts=[];
 
@@ -262,8 +285,9 @@ function interpretarFiscal(texto){
      const cnt=f.match(/(?:QTDE?|QTD|QUANTIDADE|OTDE)\.?\s+TOTAL\s+DE\s+ITENS\s*[:= -]?\s*(\d{1,3})\s*$/);if(cnt)printedItemCounts.push(Number(cnt[1]));
      itemArea=false;
    }
-   if(/\b(?:SUBTOTAL|VALOR\s+TOTAL|TOTAL\s+A\s+PAGAR)\b/.test(f))itemArea=false;
+   if(/\b(?:SUBTOTAL|VALOR\s+TOTAL|TOTAL\s+A\s+PAGAR|COTAL)\b/.test(f))itemArea=false;
    if(itemArea&&!itemLines.has(i)&&/^\d{3,14}\s+.*[A-Z].*\d+(?:[,.]\d{2,3}|\s+\d{2})\s*[+*!|]?\s*$/.test(f))extraItem=true;
+   if(itemArea&&!itemLines.has(i)&&/^[A-Z0-9]{1,14}\s+[A-Z].*\d+[,.]\d{1,3}\s+(?:UN|UND|L|KG|X|×)\s+\d+[,.]\d{2,3}\s+\d+[,.]\d{2}\s*[EIL+*!|]?\s*$/.test(f))extraItem=true;
    let m=f.match(new RegExp('^(?:VOLUME|QUANTIDADE(?:\\s+ABASTECIDA)?|QTDE?\\.?|LITROS(?:\\s+ABASTECIDOS)?)\\s*(?:\\(L\\))?\\s*[:=-]?\\s*('+decimal+')\\s*(L|LT|LTS|LITROS?)?(?:\\s*|$)$'));
    if(m&&(m[2]||/^(?:VOLUME|LITROS)/.test(f))){const n=numero(m[1]);if(n&&n<=10000)labeledQ.push({v:n,s:'Quantidade informada em litros'});}
    m=f.match(new RegExp('^(?:PRECO\\s*(?:UNITARIO|POR\\s*LITRO)|VALOR\\s*UNITARIO|V(?:L|AL)?\\.?\\s*UNIT\\.?|R\\$\\s*[/]\\s*L)\\s*(?:\\(R\\$\\))?\\s*[:=-]?\\s*(?:R\\$\\s*)?('+decimal+')\\s*$'));
@@ -279,6 +303,10 @@ function interpretarFiscal(texto){
    else if(/^(?:VALOR\s+TOTAL|TOTAL\s+A\s+PAGAR)\s*(?:R\$)?\s*[:=-]?\s*$/.test(f)&&i+1<fs.length){
      const next=fs[i+1].match(new RegExp('^(?:R\\$\\s*)?('+decimal+')$'));const n=next&&numero(next[1],2);if(n)fiscalTotals.push({v:n,s:'Valor total fiscal na linha seguinte'});
    }
+   // COTAL é uma hipótese de rótulo fiscal corrompido, não um total
+   // confirmado. Exigir R$, dois centavos legíveis e cruzamento independente.
+   const brokenTotal=f.match(/^[^A-Z0-9]{0,4}\s*COTAL(?:\s+[A-Z]{1,3}){0,2}\s+R\$\s*(\d+(?:\.\d{3})*,\d{2}|\d+\.\d{2})(?:\s+\d)?\s*[+*!|]?\s*$/);
+   if(brokenTotal){const n=numero(brokenTotal[1],2);if(n)noisyFiscalTotals.push(n);}
    // Corruption in the cents is accepted only as corroboration. The
    // recognizable integer portion must match the independently supported total.
    if(!m){
@@ -324,6 +352,25 @@ function interpretarFiscal(texto){
        if(partialSupport)avisos.push('Total fiscal com centavos ilegíveis: valor sugerido pela linha do item, pagamento e cálculo. Confira o total impresso antes de usar.');
        avisos.push('Linha fiscal com ruído de OCR: litros e preço foram recuperados por consistência com o total. Confirme a unidade, a quantidade e o preço na foto.');
      }else avisos.push('Linha de combustível ruidosa sem solução única e consistente: confira litros e preço.');
+   }
+   // Um X sozinho não significa litro. Só preencher como hipótese
+   // com documento fiscal, combustível líquido, um único item e
+   // quantidade × preço coerente com total da linha e rótulo do total.
+   if(!row&&xRows.length===1&&itemLines.size===1&&fs.some(f=>/DOCU[MN]ENTO\s+AUX|\bD[AI]NFE\b|\bNFC-E\b|NOTA\s+FISCAL/.test(f))){
+     const xr=xRows[0], fiscal=[...new Set(fiscalTotals.map(x=>x.v))], damaged=[...new Set(noisyFiscalTotals)];
+     const matching=x=>Math.round(x*100)===Math.round(xr.total*100);
+     const explicitSupport=fiscal.length===1&&matching(fiscal[0])&&damaged.every(matching);
+     const damagedSupport=fiscal.length===0&&damaged.length===1&&matching(damaged[0]);
+     if((explicitSupport||damagedSupport)&&!extraItem&&printedItemCounts.every(n=>n===1)&&
+       !fs.some(f=>/\b(?:DESCONTO|ACRESCIMO)\b.*\d+[,.]\d{2}/.test(f))&&
+       Math.abs(Math.round(xr.q*xr.p*100)-Math.round(xr.total*100))<=1){
+       row={...xr,recovered:true};
+       if(damagedSupport){
+         fiscalTotals.push({v:xr.total,s:'Rótulo fiscal com ruído; total corroborado pela linha do item e cálculo',review:true});
+         avisos.push('Rótulo de total fiscal parcialmente distorcido; confira o total impresso.');
+       }
+       avisos.push('Unidade do item reconhecida como X; litros e preço são sugestões corroboradas pelo total. Confirme a unidade no comprovante.');
+     }else avisos.push('Unidade X sem evidências suficientes: litros e preço ficaram em branco.');
    }
    // A leitura pode perder a vírgula do preço: 609 não significa
    // automaticamente R$ 609,00. Nunca aceitar preço inconsistente com
