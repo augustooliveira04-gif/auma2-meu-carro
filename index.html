@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152b45">
-<title>AuMa² Meu Carro — R6.2 RevD Laboratório OCR</title>
+<title>AuMa² Meu Carro — R6.2 RevE Laboratório OCR</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.5 system-ui,Arial,sans-serif;margin:0;background:#f4f6f8;color:#152b45}main{max-width:680px;margin:auto;padding:20px 16px 42px}h1{font-size:26px;line-height:1.2;margin:7px 0}h2{font-size:19px;margin:0 0 10px}p{margin:10px 0}section{background:#fff;padding:18px;border:1px solid #c3ccd6;border-radius:14px;margin:14px 0}button,input,textarea{font:inherit}button{background:#152b45;color:#fff;min-height:48px;padding:12px 14px;border:1px solid #152b45;border-radius:9px;cursor:pointer;font-weight:650}button:disabled{opacity:.48;cursor:default}.secondary{background:#fff;color:#152b45;border:1px solid #8998a8}.actions{display:flex;flex-direction:column;gap:10px;margin:14px 0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}img{max-width:100%;max-height:340px;display:block;object-fit:contain;margin:14px auto;border-radius:8px}textarea{width:100%;min-height:155px;padding:10px;border:1px solid #8998a8;border-radius:8px;resize:vertical}label{display:block;margin-top:12px;font-weight:650}input[type=text]{width:100%;padding:10px;border:1px solid #8998a8;border-radius:7px;min-height:44px}small,.muted{color:#46576a}#status,#resumo,#math{white-space:pre-wrap;margin-top:12px;padding:12px;background:#eef2f5;border:1px solid #aab7c4;border-radius:9px}#avisos{padding-left:22px}.notice{border-left:4px solid #152b45;padding-left:10px;font-size:14px}.field{border-bottom:1px solid #dce3e9;padding:0 0 10px}.field:last-child{border:0}.field small{display:block;margin-top:4px}.check{border-left:4px solid #152b45}.tag{font-size:13px;font-weight:700}[hidden]{display:none!important}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #152b45;outline-offset:3px}details summary{cursor:pointer;font-weight:650}@media(min-width:560px){#fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{border:0}}
 </style>
 </head>
 <body><main>
-<header><h1>AuMa² Meu Carro</h1><small>R6.2 RevD — Laboratório de leitura fiscal</small></header>
+<header><h1>AuMa² Meu Carro</h1><small>R6.2 RevE — Laboratório de leitura fiscal</small></header>
 <section>
 <h2>1 — Novo abastecimento</h2>
 <p class="notice">Use comprovantes fictícios ou anonimizados. A foto é processada no navegador, sem função de envio ou gravação de abastecimentos. O motor OCR precisa baixar bibliotecas e modelos de idioma da internet.</p>
@@ -110,10 +110,17 @@ function interpretarFiscal(texto){
      }
      continue;
    }
-   const m=f.match(/\b(?:EMISSAO|DATA(?:\s+DA\s+VENDA)?|DATA\s*\/\s*HORA)\s*[:=-]?\s*(\d{2}[\/.-]\d{2}[\/.-]\d{4})(?:\s+(\d{2}:\d{2})(?::\d{2})?)?/);
-   if(m){const d=dataValida(m[1]);if(d)dates.push({v:d,s:'Data de emissão/venda'});if(m[2]&&/^([01]\d|2[0-3]):[0-5]\d$/.test(m[2]))times.push({v:m[2],s:'Horário junto à data de emissão/venda'});}
+   const m=f.match(/\b(?:EMISSAO|DATA(?:\s+DA\s+VENDA)?|DATA\s*\/\s*HORA)\s*[:=-]?\s*(\d{2}[\/.-]\d{2}[\/.-]\d{4})(?:\s+((?:[01]\d|2[0-3])[:-][0-5]\d)(?::[0-5]\d)?(?!\d))?/);
+   if(m){
+     const d=dataValida(m[1]);if(d)dates.push({v:d,s:'Data de emissão/venda'});
+     if(d&&m[2]){
+       const repaired=m[2].includes('-');
+       times.push({v:m[2].replace('-',':'),s:repaired?'Separador do horário reconhecido como hífen; confira a hora de emissão.':'Horário junto à data de emissão/venda',review:repaired});
+     }
+   }
  }
  choose('data',dates);if(fields.data.estado!=='ambiguo')choose('hora',times);else if(times.length)block('hora','Datas de emissão conflitantes.');
+ if(fields.hora.estado==='conferir')avisos.push('Horário com separador distorcido pelo OCR; confira a hora sugerida.');
  // Não confundir data de autorização com data da compra: apenas sugerir correção
  // quando dia, mês e minuto coincidem e o ano difere por um único dígito.
  const emission=fields.data.valor, minute=fields.hora.valor;
@@ -219,8 +226,8 @@ function interpretarFiscal(texto){
    // Não presumir unidade ausente. Captura sem unidade não é prova de litros.
    if(row&&fuel!=='GNV'&&!/^M/.test(row[2])){
      const q=numero(row[1]),p=numero(row[3]),total=numero(row[4],2);
-     if(q&&p&&total&&q<=10000&&p<=1000&&total<=1e7){
-       rows.push({fuel,q,p,total,i});itemLines.add(i);fuelMentions.push({v:fuel,s:'Descrição do item fiscal'});continue;
+     if(q&&p&&total&&q<=10000&&(p<=1000||/^\d{2,6}$/.test(row[3]))&&total<=1e7){
+       rows.push({fuel,q,p,total,i,priceRaw:row[3]});itemLines.add(i);fuelMentions.push({v:fuel,s:'Descrição do item fiscal'});continue;
      }
    }
    // Em NFC-e, uma linha com código + combustível + quantidade de três casas
@@ -318,12 +325,45 @@ function interpretarFiscal(texto){
        avisos.push('Linha fiscal com ruído de OCR: litros e preço foram recuperados por consistência com o total. Confirme a unidade, a quantidade e o preço na foto.');
      }else avisos.push('Linha de combustível ruidosa sem solução única e consistente: confira litros e preço.');
    }
+   // A leitura pode perder a vírgula do preço: 609 não significa
+   // automaticamente R$ 609,00. Nunca aceitar preço inconsistente com
+   // quantidade × preço e total da linha fiscal como identificado.
+   if(row&&!row.recovered){
+     const close=x=>Math.abs(Math.round(row.q*x*100)-Math.round(row.total*100))<=1;
+     if(row.p>1000||!close(row.p)){
+       let candidates=[];
+       const fiscal=[...new Set(fiscalTotals.map(x=>x.v))];
+       const sameTotal=fiscal.length===1&&Math.round(fiscal[0]*100)===Math.round(row.total*100);
+       const paymentConsistent=paymentRows.length===0||
+         (paidRowsSeen===1&&paymentRows.length===1&&Math.round(paymentRows[0]*100)===Math.round(row.total*100));
+       const canRecover=/^\d{2,6}$/.test(row.priceRaw||'')&&sameTotal&&paymentConsistent&&!extraItem&&
+         printedItemCounts.every(n=>n===1)&&!fs.some(f=>/\b(?:DESCONTO|ACRESCIMO|TROCO)\b.*\d+[,.]\d{2}/.test(f));
+       if(canRecover)candidates=[...new Set([row.p/10,row.p/100,row.p/1000])].filter(x=>x>0&&x<=1000&&close(x));
+       if(candidates.length===1){
+         row.p=candidates[0];row.priceRecovered=true;
+         avisos.push('Preço com possível separador decimal perdido no OCR; sugestão calculada a partir do total fiscal e da quantidade. Confira o preço impresso.');
+       }else{
+         row.p=null;row.priceUncertain=true;
+         avisos.push('Quantidade × preço da linha não coincide com o total; nenhum preço inconsistente será preenchido automaticamente. Confira quantidade e preço no documento.');
+       }
+     }
+   }
    if(fields.combustivel.estado==='ambiguo'){
      for(const k of ['litros','preco','total'])block(k,'Combustíveis conflitantes. Confira o item fiscal.');
    }else{
      const qs=[...labeledQ], ps=[...labeledP];
-     if(row){qs.push({v:row.q,s:'Quantidade na linha fiscal'});ps.push({v:row.p,s:'Preço na linha fiscal'});}
+     if(row){
+       qs.push({v:row.q,s:row.priceUncertain?'Quantidade da linha fiscal; produto divergente, confira a quantidade':'Quantidade na linha fiscal',review:!!row.priceUncertain});
+       if(row.p!=null)ps.push({v:row.p,s:row.priceRecovered?'Possível separador decimal perdido; preço recuperado por cruzamento matemático':'Preço na linha fiscal',review:!!row.priceRecovered});
+     }
      q=choose('litros',qs,n=>br(n,3));p=choose('preco',ps,n=>br(n,2,3));
+     if(row?.priceRecovered&&fields.preco.estado==='identificado')fields.preco={...fields.preco,estado:'conferir',origem:'Possível separador decimal perdido; preço recuperado por cruzamento matemático'};
+     if(row?.priceUncertain){
+       if(fields.litros.estado==='identificado')fields.litros={...fields.litros,estado:'conferir',origem:'Quantidade da linha fiscal; produto divergente, confira a quantidade'};
+       if(p==null||Math.abs(Math.round(row.q*p*100)-Math.round(row.total*100))>1){
+         block('preco','Preço unitário incompatível com a linha fiscal; confira o documento.');p=null;
+       }else if(fields.preco.estado==='identificado')fields.preco={...fields.preco,estado:'conferir',origem:'Preço rotulado compatível; linha do item divergente, confira no cupom'};
+     }
      if(row?.recovered){
        for(const [k,origin] of [['litros','Quantidade recuperada de linha fiscal com unidade ambígua'],['preco','Preço recuperado por cruzamento do OCR e total fiscal']]){
          if(fields[k].estado==='identificado')fields[k]={...fields[k],estado:'conferir',origem:origin};
